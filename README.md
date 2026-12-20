@@ -28,3 +28,7 @@ Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.
 - `src/ui/` – React screens.
 
 Predictions are estimates and aren't suitable for birth control or medical decisions.
+
+## License
+Copyright (c) 2026 Hadex-Pearl. All rights reserved. The source is public to view only;
+see [LICENSE](LICENSE). Contact Hadex-Pearl for permission to use it.
