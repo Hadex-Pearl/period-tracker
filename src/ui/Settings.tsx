@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import type { Analysis } from '../core/cycles'
 import type { ISODate } from '../core/dates'
-import { parseBackup, serializeBackup } from '../core/backup'
+import { parseBackup } from '../core/backup'
 import { buildReminderCalendar } from '../core/reminders'
 import { emptyData } from '../core/types'
 import type { Store } from '../web/storage'
 import { hasPin, removePin, setPin } from '../web/lock'
 import { shareFile } from '../web/share'
+import { exportBackup, lastBackup } from '../web/backup'
+import { fmt } from './format'
 
 interface Props { store: Store; analysis: Analysis; todayDate: ISODate }
 
@@ -16,6 +18,7 @@ export default function SettingsView({ store, analysis, todayDate }: Props) {
   const [message, setMessage] = useState<string | null>(null)
   const [pinSet, setPinSet] = useState(hasPin)
   const [newPin, setNewPin] = useState<string | null>(null)
+  const [last, setLast] = useState(lastBackup)
 
   const exportReminders = async () => {
     const ics = buildReminderCalendar(analysis, todayDate, settings.reminderDaysBefore)
@@ -79,8 +82,12 @@ export default function SettingsView({ store, analysis, todayDate }: Props) {
       <section className="card">
         <h3>Backup</h3>
         <p className="muted">Your data is stored only on this phone. Save a backup now and then, and before you delete the app.</p>
+        <p className="muted">
+          {last ? `Last backup: ${fmt(last, { month: 'long', day: 'numeric', year: 'numeric' })}.` : 'No backup saved yet.'}
+          {' '}You'll get a reminder on the Today screen if it's been more than 30 days.
+        </p>
         <div className="row">
-          <button className="btn" onClick={() => shareFile(`period-backup-${todayDate}.json`, 'application/json', serializeBackup(store.data))}>
+          <button className="btn" onClick={async () => { if (await exportBackup(store.data, todayDate)) setLast(lastBackup()) }}>
             Export backup
           </button>
           <button className="btn" onClick={() => fileInput.current?.click()}>Import backup</button>

@@ -4,6 +4,7 @@ import { diffDays, type ISODate } from '../core/dates'
 import type { Store } from '../web/storage'
 import { cap, fmt, plural } from './format'
 import AddPeriod from './AddPeriod'
+import { backupDue, exportBackup, lastBackup, snoozeBackupReminder } from '../web/backup'
 
 interface Props { store: Store; analysis: Analysis; todayDate: ISODate; onEdit: (d: ISODate) => void }
 
@@ -19,6 +20,10 @@ export default function Today({ store, analysis: a, todayDate, onEdit }: Props) 
   const todayLog = store.data.logs[todayDate]
   const phase = currentPhase(a, todayDate)
   const [adding, setAdding] = useState(false)
+  // Bumped after exporting or snoozing so the reminder re-checks localStorage.
+  const [, setBackupCheck] = useState(0)
+  const showBackup = backupDue(Object.keys(store.data.logs).length > 0, todayDate)
+  const last = lastBackup()
 
   let big = ''
   let small = ''
@@ -47,6 +52,22 @@ export default function Today({ store, analysis: a, todayDate, onEdit }: Props) 
         <p className="muted">{fmt(todayDate, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         {a.cycleDay !== null && <p className="muted">Cycle day {a.cycleDay}</p>}
       </header>
+
+      {showBackup && (
+        <section className="card backup-nudge">
+          <h3>Back up your data</h3>
+          <p className="muted">
+            {last ? `Your last backup was ${fmt(last, { month: 'long', day: 'numeric' })}.` : "You haven't saved a backup yet."}{' '}
+            Your history is stored only on this phone, so deleting the app would erase it.
+          </p>
+          <div className="row">
+            <button className="btn primary" onClick={async () => { await exportBackup(store.data, todayDate); setBackupCheck((n) => n + 1) }}>
+              Back up now
+            </button>
+            <button className="btn" onClick={() => { snoozeBackupReminder(todayDate); setBackupCheck((n) => n + 1) }}>Later</button>
+          </div>
+        </section>
+      )}
 
       <section className={`hero ${phase ?? ''}`}>
         <div className="hero-big">{big}</div>
